@@ -59,8 +59,26 @@ CREATE INDEX IF NOT EXISTS idx_course_completions_course
     ON course_completions(course_id);
 
 CREATE TABLE IF NOT EXISTS enrollments (
- id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id), section_id INTEGER NOT NULL REFERENCES sections(id),
- UNIQUE(student_id, section_id));
+    id INTEGER PRIMARY KEY,
+    student_id INTEGER NOT NULL,
+    section_id INTEGER NOT NULL,
+    registered_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (student_id, section_id),
+    FOREIGN KEY (student_id) REFERENCES students(id),
+    FOREIGN KEY (section_id) REFERENCES sections(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_enrollments_section_id
+ON enrollments (section_id);
+
 CREATE TABLE IF NOT EXISTS course_requirements (
- id INTEGER PRIMARY KEY, course_id INTEGER NOT NULL REFERENCES courses(id), required_course_id INTEGER NOT NULL REFERENCES courses(id),
- requirement_type TEXT NOT NULL CHECK(requirement_type IN ('prerequisite','corequisite')), UNIQUE(course_id,required_course_id,requirement_type));
+    id INTEGER PRIMARY KEY,
+    course_id INTEGER NOT NULL,
+    required_course_id INTEGER NOT NULL,
+    requirement_type TEXT NOT NULL
+        CHECK (requirement_type IN ('prerequisite', 'corequisite')),
+    UNIQUE (course_id, required_course_id),
+    CHECK (course_id != required_course_id),
+    FOREIGN KEY (course_id) REFERENCES courses(id),
+    FOREIGN KEY (required_course_id) REFERENCES courses(id)
+);

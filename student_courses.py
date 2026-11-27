@@ -2,6 +2,7 @@
 from flask import Blueprint, abort, g, render_template, request
 
 from auth import role_required
+from course_requirements import list_requirements
 from course_search import search_sections
 from enrollments import (
     get_section_remaining_seats, get_section_selection_error,
@@ -35,18 +36,28 @@ def index():
     current = list_student_enrollments(student["id"])
     selected_by_term = {}
     selection_errors = {}
+    seats_by_section = {}
+    requirements_by_course = {}
+
+    if sections:
+        for requirement in list_requirements():
+            course_code = requirement["course_code"]
+            requirements_by_course.setdefault(course_code, []).append(requirement)
 
     for section in sections:
         term_id = section["term_id"]
+        section_id = section["section_id"]
 
         if term_id not in selected_by_term:
             selected_by_term[term_id] = get_selected_sections(term_id)
 
-        selection_errors[section["section_id"]] = get_section_selection_error(
+        seats = get_section_remaining_seats(section_id)
+        seats_by_section[section_id] = seats
+        selection_errors[section_id] = get_section_selection_error(
             section,
             current,
             selected_by_term[term_id],
-            get_section_remaining_seats(section["section_id"]),
+            seats,
         )
 
     return render_template(
@@ -57,4 +68,6 @@ def index():
         query=query,
         error=error,
         selection_errors=selection_errors,
+        seats_by_section=seats_by_section,
+        requirements_by_course=requirements_by_course,
     )

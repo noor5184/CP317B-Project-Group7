@@ -44,6 +44,7 @@
                     <th>Term</th>
                     <th>Meetings</th>
                     <th>Location</th>
+                    <th>Seats available</th>
                     <th>Action</th>
                 </tr>
             </thead>
@@ -54,6 +55,15 @@
                     <td>
                         <strong>{{ section["course_code"] }}</strong>
                         <div class="muted small">{{ section["course_title"] }}</div>
+
+                        {% for rule in requirements_by_course.get(section["course_code"], []) %}
+                        <div class="small">
+                            <strong>{{ rule["requirement_type"]|capitalize }}</strong>
+                            {{ rule["required_course_code"] }} — {{ rule["required_course_title"] }}
+                        </div>
+                        {% else %}
+                        <div class="muted small">No prerequisites or corequisites</div>
+                        {% endfor %}
                     </td>
                     <td>{{ section["section_code"] }}</td>
                     <td>{{ section["term_code"] }}</td>
@@ -64,6 +74,9 @@
                         </div>
                     </td>
                     <td>{{ section["location"] }}</td>
+                    
+                    {% set seats = seats_by_section[section["section_id"]] %}
+                    <td>{{ seats }}{% if seats == 0 %} (Full){% endif %}</td>
                     <td>
                         <form method="post"
                             action="{{ url_for('student_registration.add_selection', section_id=section['section_id']) }}">

@@ -54,6 +54,17 @@
             <p>Name: {{ student["full_name"] }}</p>
             <p>Student number: {{ student["student_number"] }}</p>
         {% endif %}
-    <nav><a href="{{ url_for('registration_views.schedule') }}">My Schedule</a> <a href="{{ url_for('registration_views.availability') }}">Section Availability</a> <a href="{{ url_for('registration_views.requirements') }}">Registration Requirements</a>{% if g.user['role']=='admin' %} <a href="{{ url_for('admin_reports.enrollment') }}">Enrollment Report</a>{% endif %}</nav></main>
+        <nav aria-label="Portal navigation">
+            {% if g.user["role"] == "admin" %}
+                <a href="{{ url_for('admin_requirements.index') }}">Manage registration requirements</a>
+                <a href="{{ url_for('admin_reports.enrollment') }}">Enrollment Report</a>
+            {% else %}
+                <a href="{{ url_for('student_registration.selections') }}">Selected courses</a>
+                <a href="{{ url_for('registration_views.schedule') }}">My Schedule</a>
+                <a href="{{ url_for('registration_views.availability') }}">Section Availability</a>
+                <a href="{{ url_for('registration_views.requirements') }}">Registration Requirements</a>
+            {% endif %}
+        </nav>
+    </main>
 </body>
 </html>
