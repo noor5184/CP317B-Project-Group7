@@ -45,37 +45,22 @@ CREATE TABLE IF NOT EXISTS sections (
     FOREIGN KEY (term_id) REFERENCES terms(id),
     CHECK (end_time > start_time)
 );
-
-CREATE TABLE IF NOT EXISTS enrollments (
-    id INTEGER PRIMARY KEY,
-    student_id INTEGER NOT NULL,
-    section_id INTEGER NOT NULL,
-    registered_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (student_id, section_id),
-    FOREIGN KEY (student_id) REFERENCES students(id),
-    FOREIGN KEY (section_id) REFERENCES sections(id)
-);
-
-CREATE INDEX IF NOT EXISTS idx_enrollments_section_id
-ON enrollments (section_id);
-
+-- ADM-5: completed courses belong to a student and an existing course.
+-- Running `flask --app app init-db` creates this table on existing databases.
 CREATE TABLE IF NOT EXISTS course_completions (
     id INTEGER PRIMARY KEY,
-    student_id INTEGER NOT NULL,
-    course_id INTEGER NOT NULL,
+    student_id INTEGER NOT NULL REFERENCES students(id),
+    course_id INTEGER NOT NULL REFERENCES courses(id),
     completed_on TEXT NOT NULL,
-    UNIQUE (student_id, course_id),
-    FOREIGN KEY (student_id) REFERENCES students(id),
-    FOREIGN KEY (course_id) REFERENCES courses(id)
+    UNIQUE (student_id, course_id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_course_completions_course
+    ON course_completions(course_id);
+
+CREATE TABLE IF NOT EXISTS enrollments (
+ id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id), section_id INTEGER NOT NULL REFERENCES sections(id),
+ UNIQUE(student_id, section_id));
 CREATE TABLE IF NOT EXISTS course_requirements (
-    id INTEGER PRIMARY KEY,
-    course_id INTEGER NOT NULL,
-    required_course_id INTEGER NOT NULL,
-    requirement_type TEXT NOT NULL
-        CHECK (requirement_type IN ('prerequisite', 'corequisite')),
-    UNIQUE (course_id, required_course_id),
-    CHECK (course_id != required_course_id),
-    FOREIGN KEY (course_id) REFERENCES courses(id),
-    FOREIGN KEY (required_course_id) REFERENCES courses(id)
-);
+ id INTEGER PRIMARY KEY, course_id INTEGER NOT NULL REFERENCES courses(id), required_course_id INTEGER NOT NULL REFERENCES courses(id),
+ requirement_type TEXT NOT NULL CHECK(requirement_type IN ('prerequisite','corequisite')), UNIQUE(course_id,required_course_id,requirement_type));
