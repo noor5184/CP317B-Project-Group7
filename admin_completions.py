@@ -52,7 +52,7 @@ def new():
     return _show_form(completion)
 
 
-@bp.route("/<int:completion_id>/edit", methods=("GET", "POST"))
+@bp.route("/<int(min=1, max=9223372036854775807):completion_id>/edit", methods=("GET", "POST"))
 @role_required("admin")
 def edit(completion_id):
     try:
@@ -75,7 +75,7 @@ def edit(completion_id):
     return _show_form(completion)
 
 
-@bp.post("/<int:completion_id>/delete")
+@bp.post("/<int(min=1, max=9223372036854775807):completion_id>/delete")
 @role_required("admin")
 def remove(completion_id):
     try:

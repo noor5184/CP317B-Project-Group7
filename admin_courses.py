@@ -14,7 +14,7 @@ def course_list():
 
 
 @bp.route("/new", defaults={"course_id": None}, methods=("GET", "POST"))
-@bp.route("/<int:course_id>/edit", methods=("GET", "POST"))
+@bp.route("/<int(min=1, max=9223372036854775807):course_id>/edit", methods=("GET", "POST"))
 @role_required("admin")
 def course_form(course_id):
     is_edit = course_id is not None

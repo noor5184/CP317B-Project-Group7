@@ -67,7 +67,7 @@ def new():
     return show_form(requirement)
 
 
-@bp.route("/<int:requirement_id>/edit", methods=("GET", "POST"))
+@bp.route("/<int(min=1, max=9223372036854775807):requirement_id>/edit", methods=("GET", "POST"))
 @role_required("admin")
 def edit(requirement_id):
     existing = get_requirement(requirement_id)
@@ -104,7 +104,7 @@ def edit(requirement_id):
     return show_form(requirement, is_edit=True)
 
 
-@bp.post("/<int:requirement_id>/delete")
+@bp.post("/<int(min=1, max=9223372036854775807):requirement_id>/delete")
 @role_required("admin")
 def remove(requirement_id):
     try:

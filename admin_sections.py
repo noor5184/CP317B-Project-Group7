@@ -28,7 +28,7 @@ def section_list():
 
 
 @bp.route("/new", defaults={"section_id": None}, methods=("GET", "POST"))
-@bp.route("/<int:section_id>/edit", methods=("GET", "POST"))
+@bp.route("/<int(min=1, max=9223372036854775807):section_id>/edit", methods=("GET", "POST"))
 @role_required("admin")
 def section_form(section_id):
     is_edit = section_id is not None

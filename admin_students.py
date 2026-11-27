@@ -15,7 +15,7 @@ def student_list():
 
 
 @bp.route("/new", defaults={"student_id": None}, methods=("GET", "POST"))
-@bp.route("/<int:student_id>/edit", methods=("GET", "POST"))
+@bp.route("/<int(min=1, max=9223372036854775807):student_id>/edit", methods=("GET", "POST"))
 @role_required("admin")
 def student_form(student_id):
     is_edit = student_id is not None

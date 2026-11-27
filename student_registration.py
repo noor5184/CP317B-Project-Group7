@@ -1,5 +1,5 @@
 from flask import (
-    Blueprint, abort, flash, g, redirect, render_template, session, url_for,
+    Blueprint, abort, flash, g, redirect, render_template, request, session, url_for,
 )
 
 from auth import role_required
@@ -152,8 +152,9 @@ def add_selection(section_id):
         )
 
     return redirect(url_for(
-        "student_registration.selections",
-        term_id=term_id,
+        "student_courses.index",
+        term_id=request.form.get("search_term_id", str(term_id)),
+        q=request.form.get("search_query", ""),
     ))
 
 

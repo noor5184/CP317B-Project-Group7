@@ -15,7 +15,7 @@ def term_list():
 
 
 @bp.route("/new", defaults={"term_id": None}, methods=("GET", "POST"))
-@bp.route("/<int:term_id>/edit", methods=("GET", "POST"))
+@bp.route("/<int(min=1, max=9223372036854775807):term_id>/edit", methods=("GET", "POST"))
 @role_required("admin")
 def term_form(term_id):
     is_edit = term_id is not None

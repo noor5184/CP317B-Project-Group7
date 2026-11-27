@@ -68,6 +68,8 @@
                         <form method="post"
                             action="{{ url_for('student_registration.add_selection', section_id=section['section_id']) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="search_term_id" value="{{ selected_term }}">
+                            <input type="hidden" name="search_query" value="{{ query }}">
                             <button class="button button-small" type="submit" {% if reason %}disabled
                                 aria-describedby="reason-{{ section['section_id'] }}" {% endif %}>
                                 Add

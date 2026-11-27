@@ -7,11 +7,18 @@ from completions import has_completed_course
 def _positive_id(value, label):
     try:
         text = str(value).strip()
-        if not text.isdecimal() or int(text) < 1:
+        if not text.isdecimal():
             raise ValueError
-        return int(text)
+
+        number = int(text)
+        if not 1 <= number <= 9223372036854775807:
+            raise ValueError
+
+        return number
     except (TypeError, ValueError):
-        raise ValueError(f"{label} must be a positive number.") from None
+        raise ValueError(
+            f"{label} must be a positive number within the supported range."
+        ) from None
 
 
 def _validate_requirement(course_id, required_course_id, requirement_type):
@@ -125,11 +132,6 @@ def check_registration_requirements(student_id, term_id, selected, current):
         int(section["course_id"]) for section in selected
     }
 
-    current_course_ids = {
-        int(enrollment["course_id"])
-        for enrollment in current
-        if int(enrollment["term_id"]) == int(term_id)
-    }
 
     for course_id in selected_course_ids:
         requirements = get_db().execute("""
@@ -155,14 +157,12 @@ def check_registration_requirements(student_id, term_id, selected, current):
                     )
 
             elif requirement["requirement_type"] == "corequisite":
-                if (
-                    required_id not in selected_course_ids
-                    and required_id not in current_course_ids
-                ):
+                if required_id not in selected_course_ids:
                     raise ValueError(
                         f"{requirement['course_code']} requires "
                         f"{requirement['required_course_code']} "
-                        "to be taken in the same academic term."
+                        "in the same cart submission. Add both courses "
+                        "to your cart and submit them together."
                     )
 
     return None

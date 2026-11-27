@@ -4,6 +4,7 @@ import sqlite3
 from courses import get_course
 from db import get_db
 from terms import get_term
+from enrollments import sections_conflict
 
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
@@ -131,6 +132,45 @@ def create_section(
     return cursor.lastrowid
 
 
+def _validate_enrolled_section_update(existing, values):
+    if values[:2] != (existing["course_id"], existing["term_id"]):
+        raise ValueError(
+            "A section with enrolled students cannot be moved "
+            "to another course or academic term."
+        )
+
+    previous_meetings = (
+        existing["meeting_days"], existing["start_time"], existing["end_time"],
+    )
+    if values[3:6] == previous_meetings:
+        return
+
+    proposed = {
+        "term_id": values[1],
+        "meeting_days": values[3],
+        "start_time": values[4],
+        "end_time": values[5],
+    }
+    other_sections = get_db().execute("""
+        SELECT DISTINCT s.*, c.code AS course_code
+        FROM enrollments AS enrolled
+        JOIN enrollments AS other
+            ON other.student_id = enrolled.student_id
+        JOIN sections AS s ON s.id = other.section_id
+        JOIN courses AS c ON c.id = s.course_id
+        WHERE enrolled.section_id = ?
+          AND s.id != ? AND s.term_id = ?
+    """, (existing["id"], existing["id"], existing["term_id"])).fetchall()
+
+    for other in other_sections:
+        if sections_conflict(proposed, other):
+            raise ValueError(
+                "The new meeting schedule conflicts with "
+                f"{other['course_code']} section {other['code']} "
+                "for an enrolled student."
+            )
+
+
 def update_section(
     section_id, course_id, term_id, code, meeting_days,
     start_time, end_time, location, capacity,
@@ -150,6 +190,11 @@ def update_section(
                 "SELECT COUNT(*) FROM enrollments WHERE section_id = ?",
                 (section_id,),
             ).fetchone()[0]
+
+            if enrolled_count:
+                _validate_enrolled_section_update(
+                    get_section(section_id), values,
+                )
 
             if values[-1] < enrolled_count:
                 raise ValueError(
