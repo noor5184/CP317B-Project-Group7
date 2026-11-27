@@ -38,7 +38,8 @@ def count_section_enrollments(section_id):
 
     return row["enrollment_count"]
 
-
+def _remaining_seats(capacity, enrollment_count):
+    return max(0, capacity - enrollment_count)
 
 
 def get_section_remaining_seats(section_id):
@@ -51,7 +52,7 @@ def get_section_remaining_seats(section_id):
     if section is None:
         raise ValueError("Section not found.")
 
-    return max(0, section["capacity"] - count_section_enrollments(section_id))
+    return _remaining_seats(section["capacity"], count_section_enrollments(section_id))
 
 
 def is_course_enrolled(student_id, course_id, term_id):
@@ -292,4 +293,84 @@ def register_selected_sections(
     except Exception:
         database.rollback()
         raise
+
+
+def withdraw_from_section(student_id, term_id, section_id):
+    """Remove a student's confirmed enrollment and return its course code."""
+    student_id = _registration_id(student_id, "Student ID")
+    term_id = _registration_id(term_id, "Term ID")
+    section_id = _registration_id(section_id, "Section ID")
+    database = get_db()
+
+    if database.in_transaction:
+        raise RuntimeError("Withdrawal must start outside an existing transaction.")
+
+    try:
+        with database:
+            database.execute("BEGIN IMMEDIATE")
+            enrollments = list_student_enrollments(student_id, term_id)
+            target = next(
+                (row for row in enrollments if row["section_id"] == section_id),
+                None,
+            )
+            if target is None:
+                raise ValueError("You are not registered for that section in this term.")
+
+            remaining_courses = {
+                row["course_id"]: row["course_code"]
+                for row in enrollments
+                if row["section_id"] != section_id
+            }
+
+            if target["course_id"] not in remaining_courses:
+                dependents = database.execute("""
+                    SELECT course_id
+                    FROM course_requirements
+                    WHERE required_course_id = ? AND requirement_type = 'corequisite'
+                    ORDER BY course_id
+                """, (target["course_id"],))
+
+                for dependent in dependents:
+                    course_code = remaining_courses.get(dependent["course_id"])
+                    if course_code is not None:
+                        raise ValueError(
+                            f"Cannot withdraw from {target['course_code']}. "
+                            f"{course_code} requires it as a corequisite."
+                        )
+
+            database.execute(
+                "DELETE FROM enrollments WHERE student_id = ? AND section_id = ?",
+                (student_id, section_id),
+            )
+
+    except sqlite3.OperationalError as problem:
+        code = getattr(problem, "sqlite_errorcode", 0) & 255
+        if code in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            raise ValueError("Withdrawal is busy. Please try again.") from problem
+        raise
+
+    return target["course_code"]
+
+
+def list_enrollment_report(term_id):
+    """Return enrollment totals for every section in the selected term."""
+    term_id = _registration_id(term_id, "Term ID")
+    rows = get_db().execute("""
+        SELECT s.id AS section_id, c.code AS course_code, c.title AS course_title,
+               s.code AS section_code, s.capacity, COUNT(e.id) AS enrollment_count
+        FROM sections AS s
+        JOIN courses AS c ON c.id = s.course_id
+        LEFT JOIN enrollments AS e ON e.section_id = s.id
+        WHERE s.term_id = ?
+        GROUP BY s.id, c.code, c.title, s.code, s.capacity
+        ORDER BY c.code, s.code
+    """, (term_id,)).fetchall()
+
+    return [
+        dict(
+            row,
+            remaining_seats=_remaining_seats(row["capacity"], row["enrollment_count"]),
+        )
+        for row in rows
+    ]
 

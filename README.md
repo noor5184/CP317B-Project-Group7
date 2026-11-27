@@ -3,25 +3,18 @@
 **University Course Registration System**  
 **CP317B Software Engineering - Group 7 - Fall 2026**
 
-REgistro is a university course registration project with student and administrator areas in one Flask application. Sprint 01 provides a working authentication and academic-administration prototype connected to SQLite.
-
-**Current status:** The Sprint 01 features below are implemented and have passed development and integration checks. Formal acceptance testing results and final story acceptance remain pending.
+REgistro is a Flask and SQLite course registration application with student and administrator portals. Students can search for offered sections, build a selection for an academic term, and submit it for registration.
 
 **Team:** Ali Noormohammadi, Oneel Jaba, Milap Devang Shah  
 **Product Owner:** Ali Noormohammadi
 
 ## Current Features
 
-- Shared login with password-hash verification and redirection to the appropriate portal.
-- Logout for student and administrator accounts.
-- Server-side role restrictions on administrator pages and submitted actions.
-- Student access to their own linked profile, showing name and student number.
-- Administrator listings and creation/editing forms for academic terms, courses, sections, and student accounts.
-- Section listings filtered by academic term.
-- Validation of required fields, duplicate identifiers, academic dates, section meeting details, related records, capacities, and student account inputs.
-- Persistent saved records and transactions that keep linked login/student changes consistent.
-
-The current student portal displays a profile. Student search, registration, withdrawal, schedules, seat availability, and enrollment reporting are planned for later sprints.
+- Shared login with separate student and administrator portals.
+- Administrator management of academic terms, courses, sections, student accounts, course completions, and registration requirements.
+- Student course search by academic term, course code, or course name.
+- A term-based registration cart with Add, Remove, and Submit actions. Confirmed enrollments appear under **Registered courses**.
+- Registration checks for available seats, duplicate courses, timetable conflicts, prerequisites, and corequisites. Prerequisites require a recorded completion. Corequisites must be included in the same submission.
 
 ## Requirements
 
@@ -94,17 +87,26 @@ These are fictional local demonstration accounts. If an existing account's detai
 
 ## First-Run Walkthrough
 
-For a fresh database:
+Run `init-db` and `seed-demo` using the setup commands above, then start REgistro. Use a fresh local database to reproduce the walkthrough from the beginning.
 
-1. Sign in as **admin**. The administrator dashboard links to the four management listings.
-2. Open **Manage academic terms**, choose **Add term**, and create a term. Example: code `DEMO2026`, name `Demo Term`, start date `2026-09-01`, end date `2026-12-31`.
-3. Open **Manage courses**, choose **Add course**, and create a course. Example: code `DEMO101`, title `Demo Programming`, with an optional fictional description.
-4. Open **Manage sections**, choose **Add section**, and select that course and term. Example: section code `01`, meeting days **Mon/Wed**, start `09:00`, end `09:50`, location `Demo Room 101`, capacity `30`.
-5. Confirm that the saved records appear in their listings and can be reopened through **Edit**. On the section listing, choose the term and click **Filter**; **Clear** restores the unfiltered listing.
-6. Open **Manage student accounts** to inspect the fictional student records. **Add student** creates a linked login/profile; editing permits an optional new password. New passwords must have at least eight characters. Leaving the password empty during editing keeps the existing password.
-7. Log out and sign in as `student1` or `student2`. The portal should display that account's own name and student number, with no administrator management links.
+### Create the demo records
 
-Academic term dates must be valid and ordered. Sections require an existing course and term, valid meeting days/times, and a non-negative integer capacity. Student usernames must be 3-50 ASCII letters, digits, dots, underscores, or hyphens; student numbers must be 3-30 ASCII letters, digits, or hyphens. Full validation details are documented in [docs/design.md](docs/design.md).
+1. Sign in as `admin`. Under **Manage academic terms**, add `DEMO2026` with the name `Demo Term`, start date `2026-09-01`, and end date `2026-12-31`.
+2. Add the two courses under **Manage courses**. Under **Manage sections**, create one section for each course in `DEMO2026`.
+
+| Course code | Course title | Section | Days | Time | Location | Capacity |
+|---|---|---|---|---|---|---|
+| `DEMO101` | Demo Programming | `01` | Mon, Wed | 09:00–09:50 | Demo Room 101 | 1 |
+| `DEMO102` | Demo Programming Lab | `01` | Mon, Wed | 10:00–10:50 | Demo Room 102 | 1 |
+
+3. Under **Manage registration requirements**, add a **Corequisite** with `DEMO101` as the course and `DEMO102` as the required course.
+
+### Try registration
+
+1. Sign in as `student1`. Open **Course search**, select `DEMO2026`, and click **Search**.
+2. Add `DEMO101` by itself. Open **Selected courses** and click **Submit registration**. REgistro asks for `DEMO102` in the same submission, keeps `DEMO101` in the cart, and leaves **Registered courses** empty.
+3. Return to **Course search** and add `DEMO102`. Submit the cart again. Both sections appear under **Registered courses** and the cart clears.
+4. Sign in as `student2` and search the same term. Both sections display a full message and disable **Add**.
 
 ## Useful Pages
 
@@ -119,6 +121,10 @@ Use these paths after starting the application:
 | Sections | `/admin/sections/` | Administrator |
 | Student accounts | `/admin/students/` | Administrator |
 | Own student profile | `/student` | Student |
+| Course completions | `/admin/completions/` | Administrator |
+| Registration requirements | `/admin/requirements/` | Administrator |
+| Course search | `/student/courses/` | Student |
+| Selected and registered courses | `/student/registration/` | Student |
 
 The management listings provide Add and Edit links. Use the visible **Log out** button to end a session; logout is a POST action rather than a page to open through the address bar.
 
@@ -130,6 +136,19 @@ The management listings provide Add and Edit links. Use the visible **Log out** 
 - `init-db` creates missing tables without deleting existing records. It does not migrate the structure of existing tables.
 - `seed-demo` creates missing demonstration accounts; it does not seed academic offerings or reset existing accounts.
 - If moving to a new clone and retaining local records, copy the existing `instance/` folder while the application is stopped, and recreate the Python environment in its new location.
+
+## Enrollment Helpers
+
+These functions live in `enrollments.py` and run inside a Flask application context. For student actions, use the `students.id` linked to the signed-in account.
+
+| Function | What it provides |
+|---|---|
+| `list_student_enrollments(student_id, term_id)` | Registered sections and meeting details for the student's selected term. |
+| `get_section_remaining_seats(section_id)` | Available seats for a section, calculated from capacity and current enrollment. |
+| `withdraw_from_section(student_id, term_id, section_id)` | Removes the enrollment and returns its course code. Raises `ValueError` if the student is unregistered for the section or the withdrawal would break a corequisite. |
+| `list_enrollment_report(term_id)` | One row per section in the term, including empty sections, with course details, capacity, `enrollment_count`, and `remaining_seats`. |
+
+The demo pair also exercises the withdrawal helper. With both courses registered, withdrawing from `DEMO102` is rejected because `DEMO101` requires it. Withdrawing from `DEMO101` succeeds and brings its remaining seats back to one.
 
 ## Project Structure
 
