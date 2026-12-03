@@ -1,70 +1,50 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ title }} | REgistro</title>
-</head>
-<body>
+{% extends "base.html" %}
 
-    {% if g.user["role"] == "admin" %}
-        <p>
-            <a href="{{ url_for('admin_terms.term_list') }}">
-                Manage academic terms
-            </a>
-        </p>
+{% block title %}{{ title }}{% endblock %}
 
-        <p>
-            <a href="{{ url_for('admin_courses.course_list') }}">
-                Manage courses
-            </a>
-        </p>
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <h1>{{ title }}</h1>
 
-        <p>
-            <a href="{{ url_for('admin_sections.section_list') }}">
-                Manage sections
-            </a>
-        </p>
+            <p class="muted">
+                Signed in as
+                <strong>{{ g.user["username"] }}</strong>.
+            </p>
 
-        <p>
-            <a href="{{ url_for('admin_students.student_list') }}">
-                Manage student accounts
-            </a>
-        </p>
-        <p><a href="{{ url_for('admin_completions.index') }}">Manage course completions</a></p>
-    {% endif %}
+            {% if student %}
 
-    <form method="post" action="{{ url_for('auth.logout') }}">
-        <input type="hidden" name="csrf_token"
-                value="{{ csrf_token() }}">
-         <button type="submit">Log out</button>
-    </form>
-
-    <main>
-        <h1>REgistro</h1>
-        <h2>{{ title }}</h2>
-
-        <p>
-            Signed in as
-            <strong>{{ g.user["username"] }}</strong>.
-        </p>
-
-        {% if student %}
-            <p><a href="{{ url_for('student_courses.index') }}">Search courses and sections</a></p>
-            <p>Name: {{ student["full_name"] }}</p>
-            <p>Student number: {{ student["student_number"] }}</p>
-        {% endif %}
-        <nav aria-label="Portal navigation">
-            {% if g.user["role"] == "admin" %}
-                <a href="{{ url_for('admin_requirements.index') }}">Manage registration requirements</a>
-                <a href="{{ url_for('admin_reports.enrollment') }}">Enrollment Report</a>
-            {% else %}
-                <a href="{{ url_for('student_registration.selections') }}">Selected courses</a>
-                <a href="{{ url_for('registration_views.schedule') }}">My Schedule</a>
-                <a href="{{ url_for('registration_views.availability') }}">Section Availability</a>
-                <a href="{{ url_for('registration_views.requirements') }}">Registration Requirements</a>
+                <p>Name: {{ student["full_name"] }}</p>
+                <p>Student number: {{ student["student_number"] }}</p>
             {% endif %}
-        </nav>
-    </main>
-</body>
-</html>
+        </div>
+    </div>
+
+    <nav class="dashboard-grid" aria-label="Portal navigation">
+        {% if g.user["role"] == "admin" %}
+            {% set links = [
+                ("admin_terms.term_list", "Manage academic terms"),
+                ("admin_courses.course_list", "Manage courses"),
+                ("admin_sections.section_list", "Manage sections"),
+                ("admin_students.student_list", "Manage student accounts"),
+                ("admin_completions.index", "Manage course completions"),
+                ("admin_requirements.index", "Manage registration requirements"),
+                ("admin_reports.enrollment", "Enrollment Report"),
+            ] %}
+        {% else %}
+            {% set links = [
+                ("student_courses.index", "Search courses and sections"),
+                ("student_registration.selections", "Selected courses"),
+                ("registration_views.schedule", "My Schedule"),
+                ("registration_views.availability", "Section Availability"),
+                ("registration_views.requirements", "Registration Requirements"),
+            ] %}
+        {% endif %}
+
+        {% for endpoint, label in links %}
+            <a class="panel dashboard-card" href="{{ url_for(endpoint) }}">
+                <span class="card-link">{{ label }}</span>
+            </a>
+        {% endfor %}
+    </nav>
+{% endblock %}

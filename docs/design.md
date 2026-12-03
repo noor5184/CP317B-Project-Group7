@@ -5,19 +5,19 @@
 **Group:** 7  
 **Team:** Ali Noormohammadi, Oneel Jaba, Milap Devang Shah  
 **Product Owner:** Ali Noormohammadi  
-**Updated:** October 30, 2026  
-**Status:** Sprint 01 prototype implemented; development and integration checks completed for the current features. Formal acceptance results remain pending.  
+**Updated:** December 2, 2026  
+**Status:** Integrated prototype through Sprint 03.  
 **Repository:** [CP317B-Project-Group7](https://github.com/noor5184/CP317B-Project-Group7)
 
-This document describes the integrated Sprint 01 implementation and the design direction for later sprints. A feature described as planned is not part of the current prototype. The Excel product backlog remains the authoritative record of story priorities, assignments, estimates, acceptance criteria, and statuses.
+This document describes the current REgistro implementation, its registration policies, and the verification performed on the integrated prototype. The Excel product backlog records story priorities, assignments, estimates, acceptance criteria, and statuses.
 
 ## 1. Project Concept
 
-REgistro is a browser-based university course registration system with student and administrator areas in one application. Its intended complete workflow allows students to browse course sections, check requirements and availability, register or withdraw, and view their schedules. Administrators maintain the academic information and student records needed for those workflows.
+REgistro is a browser based university course registration system with student and administrator areas in one application. Its intended complete workflow allows students to browse course sections, check requirements and availability, register or withdraw, and view their schedules. Administrators maintain the academic information and student records needed for those workflows.
 
-Sprint 01 establishes the application foundation: shared authentication, logout, role permissions, student profile ownership, and administrator management of academic terms, courses, sections, and fictional student accounts. The student portal currently displays the profile associated with the signed-in account. Student course search and registration workflows are planned for later sprints.
+Sprint 01 established shared authentication, role permissions, profile ownership, and the management of terms, courses, sections, and student accounts. Sprints 02 and 03 added course search, academic requirements, cart registration, withdrawal, schedules, availability, and enrollment reporting.
 
-The course project demonstrates one example institution. Academic terms, courses, sections, and student accounts are stored as editable data rather than being fixed in the page templates. The current schema does not include an institution table or support multiple institutions. Full multi-university support remains a possible future extension.
+The course project demonstrates one example institution. Academic terms, courses, sections, and student accounts are stored as editable data rather than being fixed in the page templates. The current schema does not include an institution table or support multiple institutions. Full multi university support remains a possible future extension.
 
 ## 2. Core Scope
 
@@ -26,31 +26,25 @@ The course project demonstrates one example institution. Academic terms, courses
 - One Flask application with a persistent SQLite database.
 - A shared login system that verifies password hashes and redirects users to the appropriate portal.
 - Logout controls for both roles that clear the authenticated session.
-- Server-side administrator restrictions on management pages and submitted actions.
-- A student portal that retrieves only the signed-in student's linked profile.
+- Server side administrator restrictions on management pages and submitted actions.
+- A student portal that retrieves only the signed in student's linked profile.
 - Administrator listings and creation/editing forms for academic terms, courses, sections, and student accounts.
 - Section listings that can be filtered by academic term.
 - Validation of required fields, duplicate identifiers, academic dates, section relationships, meeting days and times, capacities, and student account inputs.
 - Transactions that keep linked user and student records consistent during account creation and editing.
 - Fictional demonstration accounts for local development and testing.
 
-Sections store capacity, but the prototype does not yet store enrollments or calculate occupied and remaining seats.
+### 2.2 Student Registration and Enrollment
 
-### 2.2 Planned for Later Sprints
-
-- Student course/section browsing and search by course code or name within a selected term.
-- Configurable prerequisite and corequisite relationships.
-- Student course-completion records for eligibility checks.
-- Registration with checks for identity, capacity, duplicate course enrollment, and academic requirements.
-- Withdrawal, personal schedules, seat availability, and administrator enrollment reports.
-- Student visibility of configured registration requirements.
-- A final accessibility review across the main workflows.
-
-Registration failures should identify the reason for rejection. Registration and seat assignment must eventually be coordinated so that competing requests cannot both claim the final seat. These are planned requirements, not current implementation claims.
+- Students search for sections by term, course code, or name and review meeting times, available seats, and requirements.
+- Administrators configure prerequisites and corequisites and record course completions.
+- Students submit a term based cart. The application validates the selection and saves all enrollments together on success.
+- Students view confirmed sections, section availability, and academic requirements. They can withdraw from eligible sections.
+- Administrators review enrollment and remaining capacity by term.
 
 ### 2.3 Possible Future Extensions
 
-Waitlists, tuition and payments, grades, transcripts, degree audits, multi-university onboarding, automated notifications, a separate faculty role, and public hosting are outside the current committed prototype scope unless the group explicitly adds them to its plan.
+Waitlists, tuition and payments, grades, transcripts, degree audits, multi university onboarding, automated notifications, a separate faculty role, and public hosting are outside the current committed prototype scope unless the group explicitly adds them to its plan.
 
 ## 3. Current Technical Design
 
@@ -62,8 +56,8 @@ Waitlists, tuition and payments, grades, transcripts, degree audits, multi-unive
 | Interface | HTML and CSS rendered with Jinja templates |
 | Database | SQLite, accessed through Python's `sqlite3` module |
 | Database location | `instance/registro.sqlite` |
-| Authentication | Password-hash verification and Flask sessions |
-| Authorization | Server-side role checks and session-derived student identity |
+| Authentication | Password hash verification and Flask sessions |
+| Authorization | Server side role checks and session derived student identity |
 | Demonstration environment | Browser connected to a local Flask development server |
 
 The implementation uses SQL queries directly; it does not use an ORM. Public deployment is not part of the current local demonstration setup.
@@ -73,26 +67,26 @@ The implementation uses SQL queries directly; it does not use an ORM. Public dep
 | File or directory | Responsibility |
 |---|---|
 | `app.py` | Creates/configures Flask, establishes the instance paths and signing key, and registers database helpers and blueprints. |
-| `auth.py` | Loads the signed-in user, verifies credentials, handles portals/logout, checks roles and form tokens, and sets HTML cache-control headers. |
+| `auth.py` | Loads the signed in user, verifies credentials, handles portals/logout, checks roles and form tokens, and sets HTML cache control headers. |
 | `db.py` | Opens/closes SQLite connections, enables foreign keys, and provides `init-db` and `seed-demo` commands. |
 | `admin_terms.py` | Administrator term listing and creation/editing routes. |
 | `admin_courses.py` | Administrator course listing and creation/editing routes. |
 | `admin_sections.py` | Administrator section listing, term filtering, and creation/editing routes. |
 | `admin_students.py` | Administrator student listing and account creation/editing routes. |
 | `terms.py`, `courses.py`, `sections.py`, `students.py` | Record lookup/listing, input validation, and database creation/update operations for each record type. |
-| `schema/schema.sql` | Defines the five implemented tables and database constraints. |
+| `schema/schema.sql` | Defines the eight application tables and database constraints. |
 | `templates/` | Login, portals, management lists, forms, and the shared management layout. |
 | `static/site.css` | Styles pages that use the shared layout. |
 
 Routes enforce permissions, read request values, call the data functions, and render feedback or redirect after a successful save. Data functions perform validation and parameterized SQL operations. Templates display the values and messages supplied by the routes.
 
-The shared `base.html` layout is used by the management listings and term/student forms. Login, portal, course-form, and section-form templates currently remain standalone pages. The administrator dashboard links to all four management listings; each listing provides its corresponding creation and edit navigation.
+The page templates extend `base.html`, which loads `static/site.css` and provides shared navigation, feedback messages, and logout. Each dashboard links to the actions available to its role.
 
 ### 3.3 Routes and Request Handling
 
 | Route | Methods | Purpose |
 |---|---|---|
-| `/` | GET | Redirect to login or the signed-in user's portal. |
+| `/` | GET | Redirect to login or the signed in user's portal. |
 | `/login` | GET, POST | Display the login form and verify credentials. |
 | `/logout` | POST | Clear the session and redirect to login; a valid form token is required. |
 | `/admin` | GET | Administrator dashboard. |
@@ -113,21 +107,23 @@ The section listing accepts an optional `term_id` query parameter. An empty valu
 
 With a valid form token where required, unauthenticated requests to protected routes redirect to login and requests from the wrong role receive HTTP 403. Missing records requested through authorized edit routes return HTTP 404. Invalid or missing POST form tokens return HTTP 400 before the route runs.
 
+Student routes cover course search, cart submission, personal schedules, withdrawal, availability, and registration requirements. Administrator routes also support course completions, requirement management, and enrollment reporting. The [Useful Pages table](../README.md#useful-pages) lists the user facing routes.
+
 ### 3.4 Persistence and Local Setup
 
 `init-db` reads `schema/schema.sql` and creates missing tables. The schema uses `CREATE TABLE IF NOT EXISTS`; this command does not provide migrations for changing the structure of existing tables.
 
-`seed-demo` creates one fictional administrator and two fictional student accounts, including their linked student profiles. Existing usernames are left unchanged. It does not create academic terms, courses, or sections. Those records must be created locally through the management forms or development data functions. A fresh database can therefore have working logins but an empty academic-term dropdown until a term is created.
+`seed-demo` creates one fictional administrator and two fictional student accounts, including their linked student profiles. Existing usernames are left unchanged. It does not create academic terms, courses, or sections. Those records must be created locally through the management forms or development data functions. A fresh database can therefore have working logins but an empty academic term dropdown until a term is created.
 
 Each developer's database is local. Git distributes the application and schema, not saved demonstration records. The database and persistent signing key are stored in the ignored `instance/` directory. `.venv/` and `__pycache__/` are also ignored. Installation and run commands belong in the README.
 
 ### 3.5 Validation and Saved Changes
 
-| Record type | Current server-side checks |
+| Record type | Current server side checks |
 |---|---|
 | Academic term | Nonblank code/name; valid dates; end date not earlier than start; unique code. |
 | Course | Nonblank code/title; unique code; optional description. |
-| Section | Existing course/term; nonblank code/location; at least one valid meeting day; valid times with end later than start; non-negative whole-number capacity within SQLite's signed integer range; unique code within its course and term. |
+| Section | Existing course/term; nonblank code/location; at least one valid meeting day; valid times with end later than start; non negative whole number capacity within SQLite's signed integer range; unique code within its course and term. |
 | Student account | Nonblank identity fields; unique username/student number; username 3-50 ASCII letters, digits, dots, underscores, or hyphens; student number 3-30 ASCII letters, digits, or hyphens; full name at most 120 characters. |
 | Student password | Required for creation; at least eight characters when supplied; cannot consist only of spaces. An empty password during editing preserves the existing hash. |
 
@@ -139,15 +135,13 @@ Invalid input is displayed as a validation error. Successful saves are committed
 
 ### 4.1 Student
 
-Currently, a student can sign in, view their own name and student number, and log out. The profile is selected using the authenticated user's database ID rather than a supplied username, student number, or other requested identity. Student accounts cannot use administrator management routes, including direct edit URLs and submitted actions.
-
-Later student capabilities include searching sections, viewing requirements and availability, registering, withdrawing, and viewing a personal schedule. Those future routes must also derive ownership from the authenticated account.
+Students view their own profile, search available sections, review requirements, build a cart, and submit it for registration. They can view confirmed sections and withdraw where allowed. The application uses the student linked to the signed in account for profile, schedule, registration, and withdrawal actions.
 
 ### 4.2 Administrator
 
 Currently, an administrator can list, create, and edit academic terms, courses, sections, and student accounts. Student account editing supports identity changes and optional password replacement. These forms do not create administrator accounts or change a student's role.
 
-Later administrative capabilities include registration-requirement configuration, course-completion records, and enrollment reporting. Capacity is currently editable as section data; preventing reductions below actual enrollment will require the planned enrollment functionality.
+Administrators also maintain course completions and prerequisite and corequisite rules. The enrollment report shows section capacity, enrollment, and remaining seats by term. A section's capacity cannot be reduced below its current enrollment.
 
 ### 4.3 Additional Roles
 
@@ -164,8 +158,11 @@ A separate faculty/professor role is not implemented. The prototype uses the two
 | `terms` | `id`, `code`, `name`, `start_date`, `end_date` |
 | `courses` | `id`, `code`, `title`, `description` |
 | `sections` | `id`, `course_id`, `term_id`, `code`, `meeting_days`, `start_time`, `end_time`, `location`, `capacity` |
+| `course_completions` | `id`, `student_id`, `course_id`, `completed_on` |
+| `enrollments` | `id`, `student_id`, `section_id`, `registered_at` |
+| `course_requirements` | `id`, `course_id`, `required_course_id`, `requirement_type` |
 
-Every table has an integer primary key named `id`. Usernames, term codes, and course codes have case-insensitive uniqueness. Section-code uniqueness is case-insensitive within the same course and term. Student numbers are unique under the current schema's default text comparison.
+Every table has an integer primary key named `id`. Usernames, term codes, and course codes have case insensitive uniqueness. Section code uniqueness is case insensitive within the same course and term. Student numbers are unique under the current schema's default text comparison.
 
 The main relationships are:
 
@@ -174,20 +171,15 @@ The main relationships are:
 - `sections.term_id` references `terms.id`. A term can contain multiple sections.
 - `(course_id, term_id, code)` is unique. The same section code can be reused for a different course or term.
 
-Database checks restrict roles to `student` or `admin`, require term end dates not to precede start dates, require section end times to follow start times, and require capacity to be a non-negative integer. SQLite foreign-key enforcement is enabled for application connections. Backend validation adds checks such as accepted meeting days and the existence of selected related records.
+Database checks restrict roles to `student` or `admin`, require term end dates not to precede start dates, require section end times to follow start times, and require capacity to be a non negative integer. SQLite foreign key enforcement is enabled for application connections. Backend validation adds checks such as accepted meeting days and the existence of selected related records.
 
 Student profile IDs and login IDs are separate identifiers. Authentication uses `users.id`; the student portal locates its profile through `students.user_id`. This distinction prevents account lookup from depending on an assumed equality between the two primary keys.
 
-### 5.2 Planned Data Model Extensions
+### 5.2 Cart and Enrollment State
 
-| Proposed entity or relationship | Purpose and current position |
-|---|---|
-| Prerequisite/corequisite relationships | Configurable links between courses, planned under ADM-2. Exact schema is not implemented. |
-| Course-completion records | Link fictional students to completed courses for eligibility checking, planned under ADM-5. Exact schema is not implemented. |
-| Enrollment | Connect a student to a section and support active enrollment/withdrawal, capacity counts, schedules, and reporting. Exact schema and withdrawal-history handling still need to be finalized. |
-| Institution | A possible future name/code record if institutional configuration is expanded. No institution table or institution-management screen currently exists. |
+The Flask session stores selected section IDs by term. Confirmed registrations are stored in `enrollments`. Schedules, availability, and reports read the saved enrollments, so a cart selection does not reserve a seat. A successful withdrawal deletes its enrollment row and releases the seat.
 
-The future enrollment model must prevent duplicate active course enrollments within a term and coordinate eligibility checks with seat assignment. The current section table's uniqueness constraint prevents duplicate section definitions; it does not implement student enrollment rules.
+A completion links a student to a completed course. A requirement links a course to another course and applies in the direction recorded. Configure both directions when each course must require the other.
 
 ## 6. Main User Flows
 
@@ -222,43 +214,38 @@ The future enrollment model must prevent duplicate active course enrollments wit
 4. A duplicate or other rejected linked change rolls back the transaction and displays an error.
 5. A successful save opens the edit page with confirmation. The account can authenticate using its saved credentials, and its portal displays the linked profile.
 
-### 6.5 Student Registration - Planned
+### 6.5 Student Registration
 
-1. The student signs in, chooses a term, and searches/browses available sections.
-2. They inspect section details, configured academic requirements, and availability.
-3. On a registration request, the server verifies identity, existing course enrollment within the term, prerequisite/corequisite eligibility, and remaining capacity.
-4. Eligibility checks and seat assignment must be coordinated so competing requests cannot exceed capacity.
-5. Success saves one enrollment and updates the schedule/counts. Rejection leaves enrollment data unchanged and explains the reason.
+1. The student searches for sections and reviews meetings, seats, and requirements.
+2. **Add** places an eligible section in the term's cart. Full sections, duplicate courses, and timetable conflicts prevent selection.
+3. **Submit registration** rechecks seats, duplicates, and conflicts, then checks academic eligibility. A prerequisite requires a completion record. A corequisite must be in the same submission.
+4. The application saves the entire selection in one SQLite write transaction, clears the cart, and shows the registered sections. If submission fails, the application explains why and saves no new enrollments.
 
-### 6.6 Student Withdrawal and Reporting - Planned
+### 6.6 Student Withdrawal and Reporting
 
-The student selects one of their own enrolled sections and confirms withdrawal. The server must verify ownership and apply the approved withdrawal rules before changing enrollment and releasing the seat. The schedule, availability, and administrator report must then agree with saved enrollment data.
-
-The backlog proposes blocking a withdrawal that would break a retained course's corequisite dependency. The exact corequisite and withdrawal-history policies remain design decisions to finalize before implementation.
+On **My Schedule**, a student confirms withdrawal from one of their enrolled sections. The application checks ownership and blocks withdrawal if another course the student is keeping requires the section's course as a corequisite. A successful withdrawal releases the seat. The schedule, availability page, and administrator report reflect the saved enrollment records.
 
 ## 7. Product Backlog and Sprint Alignment
 
-Sprint 01 selected six high-priority stories totaling **20 story points**:
+Sprint 01 selected six high priority stories totaling **20 story points**:
 
 | Story ID | Title | Points | Current implementation |
 |---|---|---:|---|
 | AUTH-1 | User Login | 5 | Credentials, password verification, sessions, and portal redirection implemented. |
-| AUTH-2 | User Logout | 1 | Logout and subsequent protected-access restrictions implemented. |
+| AUTH-2 | User Logout | 1 | Logout and subsequent protected access restrictions implemented. |
 | AUTH-3 | Role Based Access | 3 | Current page/action permissions and student profile ownership implemented. |
 | ADM-4 | Manage Academic Terms | 3 | Term listings, creation/editing, validation, and persistence implemented. |
 | ADM-1 | Manage Course Offerings | 5 | Course/section forms, listings, navigation, term filtering, and persistence implemented. |
 | ADM-3 | Manage Student Records | 3 | Student account creation/editing, validation, linked transactions, and persistence implemented. |
 
-Implementation and development verification do not by themselves establish final story acceptance. Oneel's formal testing results remain pending at this revision, and Ali, as Product Owner, must record acceptance against the backlog criteria. ADM-1 integration with student search will be checked when UI-1 is implemented. Ownership controls must extend to enrollment/schedule features as those are added.
+The following workflows were added in Sprints 02 and 03. The sprint reports and Excel backlog record story acceptance.
 
-The Milestone 02 backlog assigns the following later work:
-
-| Planned sprint | Stories |
+| Sprint | Stories |
 |---|---|
 | Sprint 02 | UI-1 Course Search; REG-1 Course Registration; ADM-2 Manage Registration Requirements; ADM-5 Maintain Course Completion Records. |
 | Sprint 03 | REG-2 Course Withdrawal; UI-2 View Schedule; UI-3 View Course Availability; REP-1 Enrollment Report; UI-4 View Registration Requirements; UI-5 Accessible Forms and Navigation. |
 
-The Excel backlog governs any subsequent changes to this plan. Its task-level statuses and the Sprint 01 report should reflect actual completed work and acceptance evidence.
+The Excel backlog governs any subsequent changes to this plan. Its task level statuses and the Sprint 01 report should reflect actual completed work and acceptance evidence.
 
 ## 8. Ethical, Security, and Quality Considerations
 
@@ -266,7 +253,7 @@ The Excel backlog governs any subsequent changes to this plan. Its task-level st
 
 Demonstrations use fictional student information. Administrator routes check the authenticated user's role on the server, including submitted actions. Hiding a navigation link is supplementary to these checks.
 
-The student portal queries the profile associated with the signed-in `users.id`; query parameters cannot select another student's profile. A student account without a linked profile is rejected with HTTP 403. The same ownership principle must be applied to future schedules, enrollments, and withdrawals.
+The student portal queries the profile associated with the signed in `users.id`; query parameters cannot select another student's profile. A student account without a linked profile is rejected with HTTP 403. Schedule, registration, and withdrawal use the student linked to the authenticated account.
 
 ### 8.2 Account and Request Security
 
@@ -274,43 +261,32 @@ The student portal queries the profile associated with the signed-in `users.id`;
 - Student lookup/listing functions do not return password hashes to management templates. Password fields are not repopulated with submitted passwords after validation errors.
 - Flask sessions carry the authenticated user ID. The application reloads the current user and role from the database on each request; a missing user clears the session.
 - Successful login clears the prior session, and logout clears the authenticated session. The configured session cookie uses `SameSite=Lax`.
-- POST requests require a session-matching form token, including login, logout, and administrator saves.
+- POST requests require a session matching form token, including login, logout, and administrator saves.
 - A generated signing key is persisted under `instance/` and excluded from Git with the database.
 - Parameterized SQL is used for record values.
 - HTML responses use `Cache-Control: no-store`.
 
-These describe the local prototype's implemented controls, not a completed production-security assessment.
+These describe the local prototype's implemented controls, not a completed production security assessment.
 
 ### 8.3 Correctness and Fairness
 
-Current validation, unique constraints, foreign keys, and transactions protect the five-table model from rejected inputs and incomplete linked account changes. Rollback checks confirm that failed student creation/editing does not leave partial login or identity changes.
-
-Future registration must apply consistent rules to every student, reject duplicate course enrollment, prevent over-capacity enrollment, and explain rejected operations. Enrollment concurrency and capacity reductions below active enrollment cannot be verified until enrollment functionality exists.
+Registration checks enrollment and capacity in a SQLite write transaction and commits all enrollments together. Capacity edits and withdrawals also check the saved enrollment before updating it.
 
 ### 8.4 Usability and Accessibility
 
-Current pages provide labelled controls, required-field guidance, text feedback, empty-list messages, and administrator navigation. Some templates use status/alert roles for messages. These are useful foundations, but a complete keyboard, focus, contrast, and error-feedback review has not been established as complete. UI-5 reserves the final accessibility review and fixes; accessibility should also be considered during ongoing development.
+Current pages provide labelled controls, required field guidance, text feedback, empty list messages, and administrator navigation. Some templates use status/alert roles for messages. These are useful foundations, but a complete keyboard, focus, contrast, and error feedback review has not been established as complete. UI-5 reserves the final accessibility review and fixes; accessibility should also be considered during ongoing development.
 
-## 9. Open Questions
+## 9. Future Work
 
-The following remain relevant for later sprints:
-
-- Should timetable conflicts block registration, or should the initial schedule be display-only?
-- What exact schema and correction workflow will represent course-completion records?
-- Should withdrawal preserve historical enrollment records, and how will active/withdrawn states be represented?
-- Should the proposed corequisite rule accept prior completion or concurrent enrollment in the same term? How will withdrawal dependencies be enforced?
-- How will capacity reductions be checked against actual enrollment, and how will competing registration requests be coordinated?
-- Will public hosting be required beyond the current local demonstration target?
-
-These questions do not change the implemented Sprint 01 scope. Decisions should be reflected in the backlog and design before the affected features are finalized.
+Potential extensions include coordinated withdrawal from linked sections, withdrawal history, multi institution support, and public deployment.
 
 ## 10. Development Progress and Verification
 
 ### 10.1 Current Progress
 
-The application foundation, authentication, administrator management screens, data operations, and dashboard/listing navigation are implemented. Integration resolved missing course/section listing endpoints, connected the term/student blueprints and student-update logic, and placed the stylesheet in Flask's static directory.
+The application foundation, authentication, administrator management screens, data operations, and dashboard/listing navigation are implemented. Integration resolved missing course/section listing endpoints, connected the term/student blueprints and student update logic, and placed the stylesheet in Flask's static directory.
 
-Development verification has used manual browser checks, Flask shell queries, and request-level checks with Flask's test client. Checks have covered authentication/logout, saved records, validation, linked-account rollback, and management navigation. Ali's final permissions and current-profile ownership checks passed.
+Development verification has used manual browser checks, Flask shell queries, and request level checks with Flask's test client. Checks have covered authentication/logout, saved records, validation, linked account rollback, and management navigation. Ali's final permissions and current profile ownership checks passed.
 
 ### 10.2 Verified Access and Ownership Behaviour
 
@@ -318,37 +294,35 @@ Development verification has used manual browser checks, Flask shell queries, an
 |---|---|
 | Administrator dashboard, listings, creation pages, and existing edit pages | Authorized pages open. |
 | Student direct requests to administrator pages | HTTP 403. |
-| Logged-out requests to protected pages | Redirect to login. |
-| Student POSTs to four creation and four existing-record edit endpoints, using valid form tokens | All eight rejected with HTTP 403. |
-| Logged-out POSTs to the same eight endpoints, using valid form tokens | All eight redirected to login. |
+| Logged out requests to protected pages | Redirect to login. |
+| Student POSTs to four creation and four existing record edit endpoints, using valid form tokens | All eight rejected with HTTP 403. |
+| Logged out POSTs to the same eight endpoints, using valid form tokens | All eight redirected to login. |
 | Database dump before/after those denied POSTs | Unchanged. |
 | Separate sessions for the two demonstration students | Each displays its own profile. |
-| Attempts to request the other student's identity through profile query parameters | The signed-in student's own profile remains displayed. |
+| Attempts to request the other student's identity through profile query parameters | The signed in student's own profile remains displayed. |
 
-The denied POST checks tested the role guard before record processing; they were not a substitute for valid-input acceptance tests of administrator saves. The profile checks cover the current portal, not enrollment or schedule functionality that has not yet been built.
+The denied POST checks tested the role guard before record processing; they were not a substitute for valid input acceptance tests of administrator saves. The profile checks in this subsection cover the student portal. The integrated registration checks are recorded below.
 
-### 10.3 Remaining Review
+### 10.3 Registration and Layout Checks
 
-Oneel's formal acceptance results must be recorded against the six selected stories. Ali will review the evidence as Product Owner before marking stories accepted. Any failed or incomplete criterion remains pending, and later integration changes require rechecking affected behaviour.
-
-The Sprint 01 report, Excel backlog, and team blog should be updated with the final evidence, task statuses, and actual work performed. Detailed test commands/results can be retained in `docs/testing.md`. This design document supports those records; it does not replace the required submission report or acceptance record.
+See [development verification](testing.md) for the integrated registration, withdrawal, reporting, and shared layout checks. The sprint reports and product backlog contain the team's acceptance evidence.
 
 ## 11. Current Decisions
 
 - One Python Flask web application serves both student and administrator areas.
 - One shared authentication system and SQLite database support the prototype.
-- Jinja templates provide the browser interface, with administrator navigation connected to all four management listings.
-- The demonstration uses one example institution and fictional accounts/academic data; no multi-institution model is implemented.
-- Current student functionality is login, own-profile display, and logout. Registration-related student features remain planned.
-- Administrators can maintain terms, courses, sections, and student identity/login records. Prerequisite/corequisite configuration and completion records remain planned.
-- Student account creation always assigns the student role. The current student-management form does not manage administrator roles.
+- Jinja templates provide the browser interface with shared navigation for both roles.
+- The demonstration uses one example institution and fictional accounts/academic data; no multi institution model is implemented.
+- Students build a term based cart and submit required corequisites together.
+- Administrators maintain course offerings, academic requirements, student accounts, and completion records and can view enrollment reports.
+- Student account creation always assigns the student role. The current student management form does not manage administrator roles.
 - Local demonstration is the current deployment target; public hosting is undecided.
-- Ali Noormohammadi is Product Owner for Group 7. Oneel's formal test results and final story acceptance remain pending at this revision.
+- Ali Noormohammadi is Product Owner for Group 7.
 - Existing FR/NFR identifiers are retained below. Backlog clarifications and implementation status are recorded separately from their requirement definitions.
 
 ## 12. Requirements Refinement and Implementation Status
 
-The functional and non-functional definitions below retain the existing requirement IDs, titles, and wording. They describe the intended system as a whole. Sections 12.3 and 12.4 identify current coverage and the additional clarifications in the Milestone 02 backlog.
+The functional and non functional definitions below retain the existing requirement IDs, titles, and wording. They describe the intended system as a whole. Sections 12.3 and 12.4 identify current coverage and the additional clarifications in the Milestone 02 backlog.
 
 ### 12.1 Functional Requirements
 
@@ -396,7 +370,7 @@ The system shall allow administrators to view enrollment counts and remaining se
 
 #### NFR-01: Security
 
-The system shall use authenticated sessions and role-based access control. Students shall not be able to access administrator functions by manually entering administrator URLs. Passwords should be stored as hashes rather than plaintext.
+The system shall use authenticated sessions and role based access control. Students shall not be able to access administrator functions by manually entering administrator URLs. Passwords should be stored as hashes rather than plaintext.
 
 #### NFR-02: Privacy
 
@@ -416,32 +390,24 @@ The system shall maintain consistent enrollment and capacity information. Regist
 
 ### 12.3 Current Coverage
 
-| Requirement | Sprint 01 position |
+| Requirement | Integrated implementation |
 |---|---|
-| FR-01 User Authentication | Login and role-appropriate portals implemented; logout is additionally covered by AUTH-2. Formal story acceptance pending. |
-| FR-02 Course Search and Browsing | Student search/browsing planned under UI-1. Current administrator listings do not complete this student requirement. |
-| FR-03 View Course Availability | Planned under UI-3. Section capacity alone is not a remaining-seat calculation. |
-| FR-04 Course Registration | Planned under REG-1. |
-| FR-05 Registration Rule Validation | Enrollment eligibility/capacity enforcement planned under REG-1 and ADM-2, supported by ADM-5. Current form validation does not complete this requirement. |
-| FR-06 Course Withdrawal | Planned under REG-2. |
-| FR-07 View Student Schedule | Planned under UI-2. The current student profile is not a class schedule. |
-| FR-08 Manage Course Offerings | Partially implemented: term, course, section, and capacity management work; prerequisite/corequisite configuration remains planned under ADM-2. |
-| FR-09 Manage Student Records | Student identity/login creation and editing implemented under ADM-3. Course-completion records remain planned separately under ADM-5. |
-| FR-10 Enrollment Reporting | Planned under REP-1. |
-| NFR-01 Security | Session, role, form-token, and password-hash controls implemented for current routes; formal acceptance pending. |
-| NFR-02 Privacy | Current profile ownership verified. Future enrollment/schedule ownership must be implemented and tested with those features. |
-| NFR-03 Usability | Current forms/navigation provide basic feedback; full registration-workflow feedback remains planned. |
-| NFR-04 Accessibility | Labelled controls and text feedback provide a foundation; final workflow review/fixes remain planned under UI-5. |
-| NFR-05 Data Integrity and Correctness | Current database constraints and linked-account transactions implemented. Enrollment consistency and concurrent final-seat handling remain planned. |
+| FR-01 User Authentication | Shared sign in and logout with separate dashboards by role. |
+| FR-02 Course Search and Browsing | Search sections by term, course code, or title. |
+| FR-03 View Course Availability | Show available seats based on saved enrollments. |
+| FR-04 Course Registration | Select sections by term, submit the cart, and view confirmed registrations. |
+| FR-05 Registration Rule Validation | Validate capacity, duplicates, timetable conflicts, prerequisites, and corequisites. |
+| FR-06 Course Withdrawal | Withdraw from an owned enrollment when the remaining schedule permits it. |
+| FR-07 View Student Schedule | View confirmed sections and meeting times in My Schedule. |
+| FR-08 Manage Course Offerings | Manage terms, courses, sections, capacity, and academic requirements. |
+| FR-09 Manage Student Records | Manage student accounts and course completion records. |
+| FR-10 Enrollment Reporting | View enrollment and remaining seats by term. |
+| NFR-01 Security | Hashed passwords, authenticated sessions, role checks, and POST form tokens. |
+| NFR-02 Privacy | Student actions use the authenticated identity, and demo data is fictional. |
+| NFR-03 Usability | Shared navigation, cart feedback, and descriptive registration errors. |
+| NFR-04 Accessibility | Labelled controls, visible focus styling, and text feedback. |
+| NFR-05 Data Integrity and Correctness | Foreign keys, uniqueness constraints, and transactional enrollment and withdrawal. |
 
-### 12.4 Backlog Clarifications for Later Implementation
+### 12.4 Implemented Backlog Clarifications
 
-The expanded Milestone 02 backlog adds detail to the original definitions without renumbering them:
-
-- **REG-1 and ADM-2:** Academic eligibility includes configurable prerequisites and corequisites. Duplicate enrollment prevention applies to multiple sections of the same course within one term. Capacity and eligibility must be rechecked when registration is submitted.
-- **ADM-5:** Course-completion records are maintained separately from student account identity/login information and provide the evidence needed for prerequisite checks.
-- **REG-2:** Withdrawal requires confirmation. Blocking withdrawal when it would break a retained corequisite dependency is a proposed policy to finalize before implementation.
-- **UI-4:** Students will be able to inspect configured prerequisite/corequisite information when planning their selections.
-- **UI-5:** A final review will cover keyboard operation, visible focus, descriptive labels, useful validation feedback, and messages understandable without colour alone.
-
-The proposed rule that a corequisite may be satisfied by prior completion or current enrollment in the same term remains an open policy decision. 
+A prerequisite uses a recorded completion. A corequisite must be in the same cart submission as the dependent course. Duplicate enrollment checks apply across sections of the same course in the same term. Withdrawal is blocked when another enrolled course still requires the course being dropped as a corequisite.

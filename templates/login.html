@@ -1,38 +1,32 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sign in | REgistro</title>
-</head>
-<body>
-    <main>
-        <h1>REgistro</h1>
-        <h2>Sign in</h2>
+{% extends "base.html" %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block content %}
+    <section class="panel auth-card">
+        <h1>Sign in</h1>
 
         {% if error %}
-            <p role="alert">{{ error }}</p>
+            <div class="alert alert-error" role="alert">{{ error }}</div>
         {% endif %}
 
-        <form method="post" action="{{ url_for('auth.login') }}">
-            <input type="hidden" name="csrf_token"
-                   value="{{ csrf_token() }}">
+        <form method="post" class="form-stack" action="{{ url_for('auth.login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-            <p>
-                <label for="username">Username</label><br>
+            <div>
+                <label for="username">Username</label>
                 <input id="username" name="username" type="text"
-                       value="{{ username }}"
-                       autocomplete="username" required>
-            </p>
+                    value="{{ username }}"
+                    autocomplete="username" required>
+            </div>
 
-            <p>
-                <label for="password">Password</label><br>
+            <div>
+                <label for="password">Password</label>
                 <input id="password" name="password" type="password"
-                       autocomplete="current-password" required>
-            </p>
+                    autocomplete="current-password" required>
+            </div>
 
-            <button type="submit">Sign in</button>
+            <button class="button" type="submit">Sign in</button>
         </form>
-    </main>
-</body>
-</html>
+    </section>
+{% endblock %}

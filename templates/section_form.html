@@ -1,42 +1,28 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ page_title }} | REgistro</title>
-</head>
-<body>
-    <main>
-        <h1>REgistro</h1>
-        <h2>{{ page_title }}</h2>
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
 
-        <p>
-            <a href="{{ url_for('auth.admin_portal') }}">
-                Back to dashboard
-            </a>
-        </p>
+{% block content %}
+<a class="back-link" href="{{ url_for('admin_sections.section_list') }}">← Back to sections</a>
+<div class="page-heading">
+    <h1>{{ page_title }}</h1>
+</div>
 
-        {% for message in get_flashed_messages() %}
-            <p role="status">{{ message }}</p>
-        {% endfor %}
+<section class="panel form-panel">
+    {% if error %}
+        <div class="alert alert-error" role="alert">{{ error }}</div>
+    {% endif %}
 
-        {% if error %}
-            <p role="alert">{{ error }}</p>
-        {% endif %}
+    {% if not courses or not terms %}
+        <p class="alert alert-info">A course and an academic term are required before a section can be saved.</p>
+    {% endif %}
 
-        {% if not courses or not terms %}
-            <p>
-                A course and an academic term are required
-                before a section can be saved.
-            </p>
-        {% endif %}
+    <form method="post" class="form-stack">
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
 
-        <form method="post">
-            <input type="hidden" name="csrf_token"
-                   value="{{ csrf_token() }}">
-
-            <p>
-                <label for="course_id">Course</label><br>
+        <div class="form-grid">
+            <div>
+                <label for="course_id">Course</label>
                 <select id="course_id" name="course_id" required>
                     <option value="">Select a course</option>
 
@@ -47,10 +33,10 @@
                         </option>
                     {% endfor %}
                 </select>
-            </p>
+            </div>
 
-            <p>
-                <label for="term_id">Academic term</label><br>
+            <div>
+                <label for="term_id">Academic term</label>
                 <select id="term_id" name="term_id" required>
                     <option value="">Select a term</option>
 
@@ -61,65 +47,70 @@
                         </option>
                     {% endfor %}
                 </select>
-            </p>
+            </div>
+        </div>
 
-            <p>
-                <label for="code">Section code</label><br>
-                <input id="code" name="code"
-                       value="{{ section['code'] }}" required>
-            </p>
+        <div>
+            <label for="code">Section code</label>
+            <input id="code" name="code"
+                   value="{{ section['code'] }}" required>
+        </div>
 
-            <fieldset>
-                <legend>Meeting days</legend>
+        <fieldset class="days-fieldset">
+            <legend>Meeting days</legend>
 
+            <div class="days-grid">
                 {% for day in days %}
-                    <label>
+                    <label class="day-choice">
                         <input type="checkbox" name="meeting_days"
                                value="{{ day }}"
                                {% if day in section["meeting_days"] %}checked{% endif %}>
                         {{ day }}
                     </label>
                 {% endfor %}
-            </fieldset>
+            </div>
+        </fieldset>
 
-            <p>
-                <label for="start_time">Start time</label><br>
+        <div class="form-grid">
+            <div>
+                <label for="start_time">Start time</label>
                 <input id="start_time" name="start_time" type="time"
                        value="{{ section['start_time'] }}" required>
-            </p>
+            </div>
 
-            <p>
-                <label for="end_time">End time</label><br>
+            <div>
+                <label for="end_time">End time</label>
                 <input id="end_time" name="end_time" type="time"
                        value="{{ section['end_time'] }}" required>
-            </p>
+            </div>
+        </div>
 
-            <p>
-                <label for="location">Location</label><br>
+        <div class="form-grid">
+            <div>
+                <label for="location">Location</label>
                 <input id="location" name="location"
                        value="{{ section['location'] }}" required>
-            </p>
+            </div>
 
-            <p>
-                <label for="capacity">Capacity</label><br>
+            <div>
+                <label for="capacity">Capacity</label>
                 <input id="capacity" name="capacity" type="number"
                        min="0" step="1"
                        value="{{ section['capacity'] }}" required>
-            </p>
+            </div>
+        </div>
 
-            <button type="submit"
+        <div class="form-actions">
+            <button class="button" type="submit"
                     {% if not courses or not terms %}disabled{% endif %}>
                 {{ "Save changes" if is_edit else "Create section" }}
             </button>
-        </form>
-
-        {% if is_edit %}
-            <p>
-                <a href="{{ url_for('admin_sections.section_form') }}">
-                    Add another section
-                </a>
-            </p>
-        {% endif %}
-    </main>
-</body>
-</html>
+            {% if is_edit %}
+            <a class="button button-outline" href="{{ url_for('admin_sections.section_form') }}">
+                Add another section
+            </a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+{% endblock %}

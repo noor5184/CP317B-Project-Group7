@@ -10,11 +10,12 @@ REgistro is a Flask and SQLite course registration application with student and 
 
 ## Current Features
 
-- Shared login with separate student and administrator portals.
-- Administrator management of academic terms, courses, sections, student accounts, course completions, and registration requirements.
-- Student course search by academic term, course code, or course name.
-- A term-based registration cart with Add, Remove, and Submit actions. Confirmed enrollments appear under **Registered courses**.
-- Registration checks for available seats, duplicate courses, timetable conflicts, prerequisites, and corequisites. Prerequisites require a recorded completion. Corequisites must be included in the same submission.
+- Students and administrators sign in through a shared login page and reach the dashboard for their role.
+- Administrators manage academic terms, courses, sections, student accounts, course completions, and prerequisite and corequisite rules.
+- Students search for sections by term, course code, or course name and see meeting details, available seats, and configured requirements.
+- Students build a term-based registration cart. Submitting it checks seats, duplicate courses, timetable conflicts, and academic requirements before saving the selection. Prerequisites require a recorded completion, and corequisites must be in the same submission.
+- Students can view their confirmed sections in My Schedule and withdraw when the section is eligible for withdrawal.
+- Section Availability and the administrator Enrollment Report show capacity, enrollment counts, and remaining seats.
 
 ## Requirements
 
@@ -105,7 +106,7 @@ Run `init-db` and `seed-demo` using the setup commands above, then start REgistr
 
 1. Sign in as `student1`. Open **Course search**, select `DEMO2026`, and click **Search**.
 2. Add `DEMO101` by itself. Open **Selected courses** and click **Submit registration**. REgistro asks for `DEMO102` in the same submission, keeps `DEMO101` in the cart, and leaves **Registered courses** empty.
-3. Return to **Course search** and add `DEMO102`. Submit the cart again. Both sections appear under **Registered courses** and the cart clears.
+3. Return to **Course search** and add `DEMO102`. Submit the cart again. Both sections appear under **Registered courses** and the cart clears. Open **My Schedule** from the student dashboard to see both sections and their meeting times.
 4. Sign in as `student2` and search the same term. Both sections display a full message and disable **Add**.
 
 ## Useful Pages
@@ -123,8 +124,12 @@ Use these paths after starting the application:
 | Own student profile | `/student` | Student |
 | Course completions | `/admin/completions/` | Administrator |
 | Registration requirements | `/admin/requirements/` | Administrator |
+| Enrollment Report | `/admin/reports/enrollment` | Administrator |
 | Course search | `/student/courses/` | Student |
 | Selected and registered courses | `/student/registration/` | Student |
+| My Schedule | `/student/schedule` | Student |
+| Section Availability | `/student/availability` | Student |
+| Registration Requirements | `/student/requirements` | Student |
 
 The management listings provide Add and Edit links. Use the visible **Log out** button to end a session; logout is a POST action rather than a page to open through the address bar.
 
@@ -157,9 +162,11 @@ The demo pair also exercises the withdrawal helper. With both courses registered
 | `app.py` | Application configuration and blueprint registration. |
 | `auth.py` | Login/logout, portals, role checks, form-token checks, and session-derived profile access. |
 | `admin_*.py` | Administrator listing and creation/editing routes. |
+| `student_courses.py`, `student_registration.py`, `registration_views.py` | Student search, cart, registration, schedule, withdrawal, availability, and requirements. |
+| `enrollments.py`, `course_requirements.py`, `completions.py` | Enrollment transactions, academic eligibility checks, and completion records. |
 | `courses.py`, `sections.py`, `terms.py`, `students.py` | Validation and database operations for their record types. |
 | `db.py` | SQLite connections and the database/demo initialization commands. |
-| `schema/schema.sql` | Definitions and constraints for the five current tables. |
+| `schema/schema.sql` | Definitions and constraints for the eight application tables. |
 | `templates/` | Jinja pages and the shared management layout. |
 | `static/site.css` | Styles used by the shared layout. |
 | `requirements.txt` | Pinned Python dependencies. |
@@ -167,7 +174,7 @@ The demo pair also exercises the withdrawal helper. With both courses registered
 
 ## Verification and Troubleshooting
 
-Development checks have covered browser workflows, Flask shell/database operations, and request-level tests. They include login/logout, persistence, duplicate rejection, linked-account rollback, administrator navigation, role restrictions on GET/POST requests, and current student profile ownership. Formal acceptance results belong in the Sprint 01 report and Excel backlog and remain pending at this revision.
+Development checks cover sign-in, management forms, cart validation, confirmed registration, withdrawal, and seat counts. See [development verification](docs/testing.md) for the checks performed. The sprint reports and Excel backlog record formal story acceptance.
 
 | Symptom | Check or action |
 |---|---|
@@ -178,10 +185,8 @@ Development checks have covered browser workflows, Flask shell/database operatio
 | A form reports that it expired | Reload the form and submit it again from the current signed-in browser session. |
 | Old demonstration records are absent after cloning | Check which project's `instance/registro.sqlite` is being used. Local database contents are not transferred through Git. |
 
-## Planned Work
+## Future Work
 
-The Milestone 02 backlog schedules student course search, registration, prerequisite/corequisite management, and course-completion records for Sprint 02. Withdrawal, schedules, seat availability, enrollment reports, student visibility of registration requirements, and the final accessibility review are planned for Sprint 03.
+The prototype demonstrates one institution on a local server. Future work could preserve withdrawal history and let students withdraw from linked sections together when registration policy permits it. Other possible extensions include waitlists, payments, grades and transcripts, multi-institution support, and public hosting.
 
-Section capacity is currently stored and validated; enforcement against actual enrollment and remaining-seat calculations require the planned enrollment features. Waitlists, payments, grades/transcripts, full multi-university support, and public hosting are outside the current committed prototype scope unless the group changes its plan.
-
-See [docs/design.md](docs/design.md) for the detailed design and open decisions. The Excel product backlog is the authoritative record of story priorities, assignments, acceptance criteria, and current statuses.
+See [docs/design.md](docs/design.md) for the system design and requirements coverage. The Excel product backlog records story priorities, assignments, acceptance criteria, and statuses.

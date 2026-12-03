@@ -52,6 +52,16 @@ textarea { resize:vertical; }
 .day-choice { font-size:.89rem; display:inline-flex; gap:7px; align-items:center; font-weight:600; }
 .day-choice input { accent-color:#285fcb; }
 .table-panel { overflow:hidden; }
+.table-panel .form-actions {
+    margin: 0;
+    padding: 16px 18px;
+    border-top: 1px solid #e9edf5;
+}
+
+.table-panel .form-actions .muted {
+    flex: 1 1 24rem;
+    margin: 0;
+}
 .table-scroll { overflow-x:auto; }
 table { border-collapse:collapse; width:100%; text-align:left; }
 th,td { padding:16px 18px; vertical-align:top; border-bottom:1px solid #e9edf5; }
